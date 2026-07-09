@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Debt Freedom Planner — Prabodh</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0b1120; --bg2:#0f172a; --card:#141e33; --card2:#1a2742; --line:#26355477;
+    --ink:#e6edf7; --mut:#8fa3c0; --dim:#5b6e8c;
+    --em:#34d399; --em2:#10b98122; --amber:#fbbf24; --red:#f87171; --blue:#60a5fa; --violet:#a78bfa;
+    --r:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);color:var(--ink);
+    font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;font-size:14.5px;line-height:1.5;padding:22px 18px 60px}
+  .wrap{max-width:1180px;margin:0 auto}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin-bottom:6px}
+  h1{font-size:24px;font-weight:700;letter-spacing:-.3px}
+  h1 .flag{color:var(--em)}
+  .sub{color:var(--mut);font-size:13px;margin-bottom:18px}
+  h2{font-size:15px;font-weight:650;margin-bottom:12px;color:var(--ink);display:flex;align-items:center;gap:8px}
+  h2 .tag{font-size:10.5px;font-weight:600;color:var(--bg);background:var(--em);padding:1px 8px;border-radius:99px;letter-spacing:.4px}
+  h2 .tag.a{background:var(--amber)} h2 .tag.b{background:var(--blue)} h2 .tag.v{background:var(--violet)}
+  .grid{display:grid;gap:14px}
+  .cols-4{grid-template-columns:repeat(4,1fr)} .cols-3{grid-template-columns:repeat(3,1fr)}
+  .cols-2{grid-template-columns:repeat(2,1fr)} .cols-23{grid-template-columns:2fr 3fr} .cols-32{grid-template-columns:3fr 2fr}
+  @media(max-width:960px){.cols-4{grid-template-columns:repeat(2,1fr)}.cols-3,.cols-23,.cols-32,.cols-2{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:14px}
+  .kpi{background:linear-gradient(160deg,var(--card) 60%,var(--card2));padding:14px 16px;border-radius:var(--r);border:1px solid var(--line)}
+  .kpi .lbl{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px}
+  .kpi .val{font-size:22px;font-weight:700;letter-spacing:-.4px}
+  .kpi .sub2{font-size:11.5px;color:var(--dim);margin-top:3px}
+  .good{color:var(--em)} .warn{color:var(--amber)} .bad{color:var(--red)} .info{color:var(--blue)}
+  label{display:block;font-size:11.5px;color:var(--mut);margin:8px 0 3px;letter-spacing:.2px}
+  input[type=number],input[type=text],input[type=month],select{
+    width:100%;background:#0d1526;border:1px solid var(--line);color:var(--ink);
+    border-radius:8px;padding:7px 10px;font-size:13.5px;outline:none;font-family:inherit}
+  input:focus{border-color:var(--em)}
+  input[type=range]{width:100%;accent-color:var(--em)}
+  .row{display:flex;gap:10px;align-items:center} .row>*{flex:1}
+  .exp-row{display:grid;grid-template-columns:1fr 120px 30px;gap:8px;align-items:center;margin-bottom:7px}
+  .exp-row .del{background:none;border:none;color:var(--dim);cursor:pointer;font-size:16px}
+  .exp-row .del:hover{color:var(--red)}
+  button.btn{background:var(--em);color:#06251a;border:none;border-radius:8px;padding:8px 14px;
+    font-weight:650;font-size:13px;cursor:pointer;font-family:inherit}
+  button.btn.ghost{background:transparent;color:var(--em);border:1px dashed var(--em)}
+  button.btn.gray{background:#26355477;color:var(--mut);border:1px solid var(--line)}
+  .loan-box{background:#0d1526;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+  .loan-box .nm{font-weight:650;font-size:13.5px;display:flex;justify-content:space-between}
+  .loan-box .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .loan-box .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  @media(max-width:700px){.loan-box .g4,.loan-box .g3{grid-template-columns:repeat(2,1fr)}}
+  .pill{font-size:10.5px;padding:1px 8px;border-radius:99px;border:1px solid}
+  .pill.hot{color:var(--red);border-color:var(--red)} .pill.mid{color:var(--amber);border-color:var(--amber)}
+  .water{display:flex;flex-direction:column;gap:9px}
+  .wstep{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;
+    background:#0d1526;border:1px solid var(--line);border-left:3px solid var(--em);border-radius:10px;padding:10px 14px}
+  .wstep.off{opacity:.45;border-left-color:var(--dim)}
+  .wstep .n{width:26px;height:26px;border-radius:50%;background:var(--em2);color:var(--em);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+  .wstep .t{font-weight:600;font-size:13.5px} .wstep .d{font-size:12px;color:var(--mut)}
+  .wstep .amt{font-weight:700;font-size:16px;text-align:right;white-space:nowrap}
+  canvas{max-width:100%}
+  .chartbox{position:relative;height:280px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{color:var(--mut);text-align:left;font-weight:600;font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.5px;padding:6px 8px;border-bottom:1px solid var(--line)}
+  td{padding:7px 8px;border-bottom:1px solid #1c2a4455}
+  td.r,th.r{text-align:right}
+  .mile{display:flex;gap:14px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed #1c2a4466}
+  .mile:last-child{border-bottom:none}
+  .mile .dot{width:11px;height:11px;border-radius:50%;background:var(--em);margin-top:5px;flex-shrink:0;box-shadow:0 0 8px #34d39966}
+  .mile .dot.f{background:var(--dim);box-shadow:none}
+  .mile .when{font-size:12px;color:var(--amber);font-weight:650;min-width:86px}
+  .mile .what{font-size:13px}
+  .tip{background:#0d1526;border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin-bottom:9px;font-size:13px}
+  .tip b{color:var(--em)} .tip .why{color:var(--mut);font-size:12px;display:block;margin-top:2px}
+  .tip.warn2{border-left:3px solid var(--amber)} .tip.act{border-left:3px solid var(--em)} .tip.inf{border-left:3px solid var(--blue)}
+  .alloc-bar{display:flex;height:26px;border-radius:8px;overflow:hidden;margin:10px 0 6px}
+  .alloc-bar div{display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:#06251a;min-width:0;overflow:hidden;white-space:nowrap}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut)}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+  .note{font-size:11.5px;color:var(--dim);margin-top:8px;line-height:1.45}
+  .switch{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin-top:8px;cursor:pointer}
+  .switch input{accent-color:var(--em);width:16px;height:16px}
+  .statusline{font-size:12px;color:var(--dim);text-align:right;margin-top:-6px;margin-bottom:10px}
+  #saveflash{color:var(--em);opacity:0;transition:opacity .4s}
+  .score-ring{display:flex;gap:16px;align-items:center}
+  .disc{font-size:11px;color:var(--dim);margin-top:22px;border-top:1px solid var(--line);padding-top:12px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>₹ Debt Freedom Planner <span class="flag">· Grow-Again Tracker</span></h1></header>
+  <div class="sub">Built for Prabodh · Strategy: <b style="color:var(--em)">Debt-first avalanche</b> + emergency buffer + balanced investing · Market data as of July 9, 2026 (editable below)</div>
+  <div class="statusline"><span id="saveflash">✓ saved</span> &nbsp;Data auto-saves in this browser · <button class="btn gray" style="padding:3px 10px;font-size:11px" onclick="resetAll()">Reset to defaults</button></div>
+
+  <!-- KPI STRIP -->
+  <div class="grid cols-4" id="kpis">
+    <div class="kpi"><div class="lbl">Monthly surplus</div><div class="val" id="k_surplus">—</div><div class="sub2" id="k_surplus_s">after expenses + EMIs</div></div>
+    <div class="kpi"><div class="lbl">Debt-free date</div><div class="val good" id="k_free">—</div><div class="sub2" id="k_free_s">vs Dec 2031 on EMIs alone</div></div>
+    <div class="kpi"><div class="lbl">Interest saved</div><div class="val good" id="k_saved">—</div><div class="sub2" id="k_saved_s">net of prepayment penalties</div></div>
+    <div class="kpi"><div class="lbl">Financial health</div><div class="val" id="k_score">—</div><div class="sub2" id="k_score_s">EMI load · buffer · savings rate</div></div>
+  </div>
+
+  <div style="height:14px"></div>
+
+  <!-- INPUTS -->
+  <div class="grid cols-23">
+    <div class="card">
+      <h2><span class="tag">STEP 1</span> Income & monthly expenses</h2>
+      <label>Monthly take-home income (₹)</label>
+      <input type="number" id="income" min="0" step="500">
+      <label style="margin-top:12px">Expenses — edit amounts, add or remove categories</label>
+      <div id="expList"></div>
+      <button class="btn ghost" style="width:100%;margin-top:4px" onclick="addExpense()">+ add category</button>
+      <div class="row" style="margin-top:12px">
+        <div><label>Total expenses</label><div style="font-size:18px;font-weight:700" id="expTotal">—</div></div>
+        <div><label>Total EMIs</label><div style="font-size:18px;font-weight:700" id="emiTotal">—</div></div>
+      </div>
+      <label class="switch"><input type="checkbox" id="habitSip" checked> Keep a ₹<input type="number" id="habitSipAmt" value="1000" style="width:75px;display:inline-block;padding:3px 6px"> /mo "habit SIP" in an index fund even while repaying debt (builds the investing muscle)</label>
+      <label>Expected annual salary growth (%)</label>
+      <input type="range" id="salGrowth" min="0" max="15" step="1" value="5" oninput="document.getElementById('salGrowthV').textContent=this.value+'%';recalc()">
+      <div style="font-size:12px;color:var(--mut)">Applied every 12 months: <b id="salGrowthV" style="color:var(--ink)">5%</b></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="tag">STEP 2</span> Your loans <span style="font-weight:400;color:var(--dim);font-size:12px">— prefilled from your details; outstanding auto-computed from EMIs paid</span></h2>
+      <div id="loanList"></div>
+      <div class="note">⚠ <b>Fixed-rate loans:</b> RBI's Jan 1, 2026 zero-prepayment-charge rule covers <i>floating-rate</i> loans to individuals — both of yours are <i>fixed</i>, so your bank may levy a part-payment/foreclosure charge (typically 2–5% + 18% GST) and a 12-EMI lock-in. Check your sanction letter / Key Facts Statement and correct the fields above. Penalty breakeven: prepaying still wins if the loan has &gt; ~5 months left.</div>
+    </div>
+  </div>
+
+  <!-- THIS MONTH'S ORDERS -->
+  <div class="card">
+    <h2><span class="tag a">ACT NOW</span> This month's exact allocation — <span id="nowMonth"></span></h2>
+    <div class="water" id="waterfall"></div>
+    <div class="note" id="waterNote"></div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="grid cols-2">
+    <div class="card"><h2><span class="tag b">CHART</span> Debt payoff — your plan vs EMIs-only</h2><div class="chartbox"><canvas id="chDebt"></canvas></div></div>
+    <div class="card"><h2><span class="tag b">CHART</span> Net worth trajectory (5 yrs past debt-free)</h2><div class="chartbox"><canvas id="chNet"></canvas></div></div>
+  </div>
+  <div class="grid cols-32">
+    <div class="card"><h2><span class="tag b">CHART</span> Where your money goes each month</h2><div class="chartbox" style="height:250px"><canvas id="chExp"></canvas></div></div>
+    <div class="card">
+      <h2><span class="tag v">MILESTONES</span> Your road to debt freedom</h2>
+      <div id="miles"></div>
+    </div>
+  </div>
+
+  <!-- INVESTMENT PLAN -->
+  <div class="grid cols-32">
+    <div class="card">
+      <h2><span class="tag">STEP 3</span> Investment plan — balanced profile</h2>
+      <div style="font-size:13px;color:var(--mut)">While in debt, your best "investment" is the loan itself: prepaying Kotak returns a guaranteed <b class="bad" id="kotakRateTxt">14.25%</b> — no FD, PPF or debt fund comes close. Once debt-free (<b class="good" id="investFromTxt">—</b>), your full surplus flows into this mix:</div>
+      <div class="alloc-bar" id="allocBar"></div>
+      <div class="legend" id="allocLegend"></div>
+      <table style="margin-top:12px">
+        <thead><tr><th>Bucket</th><th>Instrument (examples)</th><th class="r">%</th><th class="r">₹/mo at debt-free</th></tr></thead>
+        <tbody id="allocRows"></tbody>
+      </table>
+      <div class="row" style="margin-top:10px">
+        <div><label>Equity index %</label><input type="number" id="alEq" value="40" min="0" max="100"></div>
+        <div><label>Flexi/mid-cap %</label><input type="number" id="alFx" value="15" min="0" max="100"></div>
+        <div><label>Debt (PPF/funds) %</label><input type="number" id="alDb" value="25" min="0" max="100"></div>
+        <div><label>Gold ETF %</label><input type="number" id="alGl" value="10" min="0" max="100"></div>
+        <div><label>FD/liquid %</label><input type="number" id="alLq" value="10" min="0" max="100"></div>
+      </div>
+      <div class="note" id="allocNote"></div>
+      <div class="row" style="margin-top:8px">
+        <div><label>Expected return: equity % p.a.</label><input type="number" id="rEq" value="12" step="0.5"></div>
+        <div><label>debt % p.a.</label><input type="number" id="rDb" value="7" step="0.1"></div>
+        <div><label>gold % p.a.</label><input type="number" id="rGl" value="8" step="0.5"></div>
+        <div><label>emergency fund % p.a.</label><input type="number" id="rEf" value="6" step="0.1"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="tag">STEP 4</span> Safety rails</h2>
+      <label>Emergency fund target (months of outflow)</label>
+      <div class="row"><input type="range" id="efMonths" min="1" max="6" step="0.5" value="3" oninput="document.getElementById('efMonthsV').textContent=this.value;recalc()"><b id="efMonthsV" style="flex:0 0 30px">3</b></div>
+      <label>Current emergency savings (₹)</label>
+      <input type="number" id="efNow" value="0" step="1000">
+      <label>Minimum prepayment chunk (₹) — pool accumulates until this</label>
+      <input type="number" id="minChunk" value="5000" step="1000">
+      <div class="note">Sequence enforced: <b>1)</b> build a 1-month starter buffer → <b>2)</b> split surplus 50/50 between buffer & prepayment until buffer hits target → <b>3)</b> everything attacks the costliest loan (avalanche). Your credit card stays a convenience, never a lender: the buffer is what stops the next emergency from becoming the next loan.</div>
+      <div id="ccBox" class="tip warn2" style="margin-top:10px"><b>Credit card rule:</b> bill is fully paid today — keep it that way. Card debt costs 36–42% p.a., nearly 3× your worst loan. If you can't pay a swipe in full next cycle, don't swipe.</div>
+    </div>
+  </div>
+
+  <!-- MARKET PULSE -->
+  <div class="card">
+    <h2><span class="tag a">MARKET PULSE</span> Suggestions for today's Indian market <span style="font-weight:400;color:var(--dim);font-size:12px">— rates prefilled July 9, 2026; update them anytime and suggestions re-compute</span></h2>
+    <div class="grid cols-4" style="margin-bottom:12px">
+      <div><label>RBI repo rate %</label><input type="number" id="mRepo" value="5.25" step="0.25"></div>
+      <div><label>PPF rate %</label><input type="number" id="mPpf" value="7.1" step="0.1"></div>
+      <div><label>1-yr FD, major bank %</label><input type="number" id="mFd" value="6.25" step="0.05"></div>
+      <div><label>Small-finance-bank FD %</label><input type="number" id="mSfb" value="8.10" step="0.05"></div>
+      <div><label>NSC %</label><input type="number" id="mNsc" value="7.7" step="0.1"></div>
+      <div><label>Liquid fund yield %</label><input type="number" id="mLiq" value="5.8" step="0.1"></div>
+      <div><label>Inflation (CPI) %</label><input type="number" id="mInf" value="4.5" step="0.1"></div>
+      <div><label>Long-term equity expectation %</label><input type="number" id="mEqLt" value="12" step="0.5"></div>
+    </div>
+    <div id="pulseTips"></div>
+  </div>
+
+  <!-- PROGRESS LOG -->
+  <div class="card">
+    <h2><span class="tag v">TRACK</span> Monthly progress log <span style="font-weight:400;color:var(--dim);font-size:12px">— log what you actually did; saved in this browser</span></h2>
+    <div class="row" style="align-items:flex-end;max-width:760px">
+      <div><label>Month</label><input type="month" id="logMonth"></div>
+      <div><label>Prepaid on loans (₹)</label><input type="number" id="logPrepaid" step="500" placeholder="0"></div>
+      <div><label>Saved / invested (₹)</label><input type="number" id="logInvested" step="500" placeholder="0"></div>
+      <div style="flex:0 0 auto"><button class="btn" onclick="addLog()">Log it</button></div>
+    </div>
+    <table style="margin-top:12px" id="logTable">
+      <thead><tr><th>Month</th><th class="r">Prepaid</th><th class="r">Invested</th><th class="r">Plan called for</th><th class="r">On track?</th><th></th></tr></thead>
+      <tbody id="logRows"></tbody>
+    </table>
+    <div class="note" id="logSummary"></div>
+  </div>
+
+  <div class="disc" id="discl">
+    <b>How to read this tool:</b> All projections assume EMIs are paid on time and the plan surplus is deployed monthly. Investment returns are long-term assumptions, not guarantees — equity is volatile in any given year. This is an educational planning tool, not SEBI-registered investment advice; verify prepayment terms with your banks and consider a fee-only registered advisor for large decisions. Rates embedded: RBI repo 5.25% (June 2026 MPC, next review Aug 3–5, 2026), PPF 7.1% / NSC 7.7% / SSY & SCSS 8.2% (Jul–Sep 2026 quarter), major-bank 1-yr FD ~6.25%, small finance bank FDs up to ~8.1% (DICGC-insured up to ₹5L per bank).
+  </div>
+</div>
+<script>
+/*ENGINE-START*/
+function emiCalc(P,ratePct,n){const i=ratePct/1200;return P*i*Math.pow(1+i,n)/(Math.pow(1+i,n)-1);}
+function outstandingAfter(P,ratePct,n,k,emi){const i=ratePct/1200;emi=emi||emiCalc(P,ratePct,n);
+  return Math.max(0,P*Math.pow(1+i,k)-emi*(Math.pow(1+i,k)-1)/i);}
+
+// cfg: income, expenses, salGrowth(dec), efNow, starterTarget, efTarget, efRate(dec), minChunk,
+//      sip, blended(dec), horizonPostFree, loans:[{name,bal,rate,emi,lockRemaining,pen(dec)}]
+function simulate(cfg){
+  const L=cfg.loans.map(l=>({...l}));
+  let ef=cfg.efNow, pool=0, invest=0, income=cfg.income;
+  let totalInt=0, totalPen=0, m=0, debtFree=null, starterDone=null, efDone=null;
+  const deaths={}, series={debt:[],ef:[],inv:[],net:[],planned:[]};
+  let first=null;
+  const alive=()=>L.some(l=>l.bal>0.005);
+  const CAP=360;
+  while(m<CAP&&(alive()||debtFree===null||m<debtFree+cfg.horizonPostFree)){
+    if(m>0&&m%12===0)income*=1+cfg.salGrowth;
+    ef*=1+cfg.efRate/12; pool*=1+cfg.efRate/12; invest*=1+cfg.blended/12;
+    let emiOut=0;
+    for(const l of L){
+      if(l.bal<=0.005)continue;
+      const i=l.bal*l.rate/1200; totalInt+=i;
+      const pay=Math.min(l.emi,l.bal+i);
+      l.bal=l.bal+i-pay; emiOut+=pay;
+      if(l.bal<=0.005&&!(l.name in deaths))deaths[l.name]=m;
+    }
+    let surplus=income-cfg.expenses-emiOut;
+    let sipNow=0, efAdd=0, poolAdd=0, investAdd=0, prepaidNow=0, prepayTarget=null, parked=false;
+    if(alive()&&cfg.sip>0&&surplus>cfg.sip){sipNow=cfg.sip;surplus-=sipNow;invest+=sipNow;}
+    if(surplus>0){
+      if(ef<cfg.starterTarget){const a=Math.min(surplus,cfg.starterTarget-ef);ef+=a;surplus-=a;efAdd+=a;}
+      if(ef>=cfg.starterTarget&&starterDone===null)starterDone=m;
+      if(surplus>0&&ef<cfg.efTarget){const a=Math.min(surplus*0.5,cfg.efTarget-ef);ef+=a;surplus-=a;efAdd+=a;}
+      if(ef>=cfg.efTarget&&efDone===null)efDone=m;
+      if(alive()){pool+=surplus;poolAdd=surplus;}
+      else{invest+=surplus;investAdd=surplus;}
+      surplus=0;
+    }
+    // avalanche: highest-rate unlocked loan takes the pool
+    const open=L.filter(l=>l.bal>0.005&&l.lockRemaining<=m).sort((a,b)=>b.rate-a.rate);
+    const lockedAlive=L.filter(l=>l.bal>0.005&&l.lockRemaining>m).sort((a,b)=>b.rate-a.rate);
+    if(open.length&&pool>=cfg.minChunk){
+      for(const l of open){
+        if(pool<cfg.minChunk)break;
+        const eff=pool/(1+l.pen), pre=Math.min(eff,l.bal);
+        l.bal-=pre; const pen=pre*l.pen; totalPen+=pen; pool-=pre+pen; prepaidNow+=pre;
+        if(!prepayTarget)prepayTarget=l.name;
+        if(l.bal<=0.005&&!(l.name in deaths))deaths[l.name]=m;
+      }
+    } else if(L.some(l=>l.bal>0.005)&&!open.length&&lockedAlive.length){parked=true;prepayTarget=lockedAlive[0].name;}
+    if(!alive()&&debtFree===null){debtFree=m;invest+=pool;pool=0;}
+    if(m===0)first={emiOut,sipNow,efAdd,poolAdd,prepaidNow,prepayTarget,parked,investAdd,
+      surplusTotal:income-cfg.expenses-emiOut,starterLeft:Math.max(0,cfg.starterTarget-ef),deficit:income-cfg.expenses-emiOut<0};
+    const totDebt=L.reduce((s,l)=>s+Math.max(0,l.bal),0);
+    series.debt.push(totDebt); series.ef.push(ef+pool); series.inv.push(invest);
+    series.net.push(ef+pool+invest-totDebt); series.planned.push(efAdd+poolAdd+sipNow+investAdd);
+    m++;
+  }
+  // baseline: EMIs only
+  const B=cfg.loans.map(l=>({...l})); let bInt=0; const bSeries=[]; let bm=0;
+  while(B.some(l=>l.bal>0.005)&&bm<CAP){
+    for(const l of B){ if(l.bal<=0.005)continue;
+      const i=l.bal*l.rate/1200; bInt+=i; const pay=Math.min(l.emi,l.bal+i); l.bal=l.bal+i-pay;}
+    bSeries.push(B.reduce((s,l)=>s+Math.max(0,l.bal),0)); bm++;
+  }
+  return {series,bSeries,first,metrics:{debtFree,starterDone,efDone,deaths,totalInt,totalPen,bInt,
+    baselineMonths:bm,corpusAtFree:debtFree!==null?series.inv[debtFree]:0,
+    efAtFree:debtFree!==null?series.ef[debtFree]:0,
+    netEnd:series.net[series.net.length-1]||0,invEnd:series.inv[series.inv.length-1]||0,
+    interestSaved:bInt-totalInt-totalPen}};
+}
+/*ENGINE-END*/
+
+// ---------- state ----------
+const DEFAULTS={
+  income:65000,
+  expenses:[["Rent / housing",12000],["Groceries & food",6000],["Transport / fuel",2500],["Utilities, phone, internet",2000],["Subscriptions",500],["Family support",4000],["Personal & misc",3000]],
+  loans:[
+    {name:"HDFC personal loan",principal:800000,rate:11.85,tenure:72,start:"2026-01",lockMonths:12,penPct:4.72,kPaid:null,balOv:null,emiOv:null},
+    {name:"Kotak personal loan",principal:145000,rate:14.25,tenure:36,start:"2026-05",lockMonths:12,penPct:4.72,kPaid:null,balOv:null,emiOv:null}
+  ],
+  efNow:0,efMonths:3,minChunk:5000,habitSip:true,habitSipAmt:1000,salGrowth:5,
+  alEq:40,alFx:15,alDb:25,alGl:10,alLq:10,rEq:12,rDb:7,rGl:8,rEf:6,
+  mRepo:5.25,mPpf:7.1,mFd:6.25,mSfb:8.10,mNsc:7.7,mLiq:5.8,mInf:4.5,mEqLt:12,
+  logs:[]
+};
+let S=load()||JSON.parse(JSON.stringify(DEFAULTS));
+function store(){try{localStorage.setItem("dfp-v1",JSON.stringify(S));flash();}catch(e){}}
+function load(){try{const x=localStorage.getItem("dfp-v1");return x?JSON.parse(x):null;}catch(e){return null;}}
+function resetAll(){if(confirm("Reset everything to defaults?")){try{localStorage.removeItem("dfp-v1");}catch(e){}location.reload();}}
+let flashT;function flash(){const f=document.getElementById("saveflash");f.style.opacity=1;clearTimeout(flashT);flashT=setTimeout(()=>f.style.opacity=0,900);}
+
+// ---------- helpers ----------
+const NOW=new Date(); const NY=NOW.getFullYear(), NM=NOW.getMonth();
+function fmt(x){return "₹"+new Intl.NumberFormat("en-IN",{maximumFractionDigits:0}).format(Math.round(x));}
+function lakh(x){return x>=100000?"₹"+(x/100000).toFixed(x>=1000000?1:2)+"L":fmt(x);}
+function mLabel(i){return new Date(NY,NM+i,1).toLocaleString("en-IN",{month:"short",year:"numeric"});}
+function monthsSince(ym){const[y,mo]=ym.split("-").map(Number);return Math.max(0,(NY-y)*12+(NM-(mo-1)));}
+function $(id){return document.getElementById(id);}
+function num(id){return parseFloat($(id).value)||0;}
+
+// ---------- render inputs ----------
+function renderExpenses(){
+  $("expList").innerHTML=S.expenses.map((e,i)=>`<div class="exp-row">
+    <input type="text" value="${e[0].replace(/"/g,"&quot;")}" onchange="S.expenses[${i}][0]=this.value;recalc()">
+    <input type="number" value="${e[1]}" step="100" onchange="S.expenses[${i}][1]=parseFloat(this.value)||0;recalc()">
+    <button class="del" onclick="S.expenses.splice(${i},1);renderExpenses();recalc()">✕</button></div>`).join("");
+}
+function addExpense(){S.expenses.push(["New category",0]);renderExpenses();recalc();}
+function loanComputed(l){
+  const emi=(l.emiOv&&!isNaN(l.emiOv))?l.emiOv:emiCalc(l.principal,l.rate,l.tenure);
+  const k=(l.kPaid==null||isNaN(l.kPaid))?monthsSince(l.start):l.kPaid;
+  const bal=l.balOv||outstandingAfter(l.principal,l.rate,l.tenure,k,emi);
+  const lockRem=Math.max(0,l.lockMonths-k);
+  return {emi,k,bal,lockRem};
+}
+function renderLoans(){
+  $("loanList").innerHTML=S.loans.map((l,i)=>{
+    const c=loanComputed(l);
+    return `<div class="loan-box">
+      <div class="nm"><span>${l.name} <span class="pill ${l.rate>=13?"hot":"mid"}">${l.rate}% fixed</span></span>
+      <span style="color:var(--mut);font-size:12px">outstanding ≈ <b style="color:var(--ink)">${fmt(c.bal)}</b></span></div>
+      <div class="g4">
+        <div><label>Principal (₹)</label><input type="number" value="${l.principal}" onchange="S.loans[${i}].principal=parseFloat(this.value)||0;recalc()"></div>
+        <div><label>Rate % p.a.</label><input type="number" value="${l.rate}" step="0.05" onchange="S.loans[${i}].rate=parseFloat(this.value)||0;recalc()"></div>
+        <div><label>Tenure (months)</label><input type="number" value="${l.tenure}" onchange="S.loans[${i}].tenure=parseFloat(this.value)||0;recalc()"></div>
+        <div><label>Started</label><input type="month" value="${l.start}" onchange="S.loans[${i}].start=this.value;S.loans[${i}].kPaid=null;recalc()"></div>
+      </div>
+      <div class="g4" style="margin-top:2px">
+        <div><label>EMI (₹) — bank's actual</label><input type="number" value="${Math.round(c.emi)}" onchange="S.loans[${i}].emiOv=parseFloat(this.value)||null;recalc()"></div>
+        <div><label>EMIs paid so far</label><input type="number" value="${c.k}" onchange="S.loans[${i}].kPaid=parseFloat(this.value);recalc()"></div>
+        <div><label>Prepay penalty % (incl. GST)</label><input type="number" value="${l.penPct}" step="0.1" onchange="S.loans[${i}].penPct=parseFloat(this.value)||0;recalc()"></div>
+        <div><label>Prepay lock-in (months)</label><input type="number" value="${l.lockMonths}" onchange="S.loans[${i}].lockMonths=parseFloat(this.value)||0;recalc()"></div>
+      </div>
+      ${c.lockRem>0?`<div class="note">🔒 Part-prepayment assumed blocked until <b>${mLabel(c.lockRem)}</b> (${c.lockRem} mo away) — pool parks in liquid fund meanwhile.</div>`:""}
+    </div>`;
+  }).join("");
+}
+
+// ---------- charts ----------
+let CH={};
+function mkCharts(){
+  if(typeof Chart==="undefined"){document.querySelectorAll(".chartbox").forEach(b=>b.innerHTML="<div style='color:var(--dim);padding:30px'>Charts need one-time internet access to load the chart library — numbers above are unaffected.</div>");return;}
+  Chart.defaults.color="#8fa3c0";Chart.defaults.borderColor="#26355477";Chart.defaults.font.size=11;
+  CH.debt=new Chart($("chDebt"),{type:"line",data:{labels:[],datasets:[
+    {label:"Your plan",data:[],borderColor:"#34d399",backgroundColor:"#34d39922",fill:true,tension:.3,pointRadius:0,borderWidth:2},
+    {label:"EMIs only",data:[],borderColor:"#f87171",borderDash:[5,4],fill:false,tension:.3,pointRadius:0,borderWidth:2}]},
+    options:{maintainAspectRatio:false,interaction:{mode:"index",intersect:false},
+      plugins:{legend:{labels:{boxWidth:12}},tooltip:{callbacks:{label:c=>c.dataset.label+": "+lakh(c.parsed.y)}}},
+      scales:{y:{ticks:{callback:v=>lakh(v)}},x:{ticks:{maxTicksLimit:8}}}}});
+  CH.net=new Chart($("chNet"),{type:"line",data:{labels:[],datasets:[
+    {label:"Net worth",data:[],borderColor:"#34d399",backgroundColor:"#34d39918",fill:true,tension:.3,pointRadius:0,borderWidth:2.5},
+    {label:"Investments",data:[],borderColor:"#a78bfa",fill:false,tension:.3,pointRadius:0,borderWidth:1.5},
+    {label:"Emergency fund",data:[],borderColor:"#60a5fa",fill:false,tension:.3,pointRadius:0,borderWidth:1.5}]},
+    options:{maintainAspectRatio:false,interaction:{mode:"index",intersect:false},
+      plugins:{legend:{labels:{boxWidth:12}},tooltip:{callbacks:{label:c=>c.dataset.label+": "+lakh(c.parsed.y)}}},
+      scales:{y:{ticks:{callback:v=>lakh(v)}},x:{ticks:{maxTicksLimit:8}}}}});
+  CH.exp=new Chart($("chExp"),{type:"doughnut",data:{labels:[],datasets:[{data:[],borderWidth:1,borderColor:"#0b1120",
+    backgroundColor:["#f87171","#fb923c","#fbbf24","#a3e635","#34d399","#22d3ee","#60a5fa","#a78bfa","#f472b6","#94a3b8","#e879f9","#fca5a5"]}]},
+    options:{maintainAspectRatio:false,plugins:{legend:{position:"right",labels:{boxWidth:10,font:{size:10.5}}},
+      tooltip:{callbacks:{label:c=>c.label+": "+fmt(c.parsed)}}}}});
+}
+
+// ---------- master recalc ----------
+let LAST=null;
+function recalc(){
+  S.income=num("income"); S.efNow=num("efNow"); S.minChunk=num("minChunk");
+  S.habitSip=$("habitSip").checked; S.habitSipAmt=num("habitSipAmt");
+  S.salGrowth=num("salGrowth"); S.efMonths=parseFloat($("efMonths").value);
+  ["alEq","alFx","alDb","alGl","alLq","rEq","rDb","rGl","rEf","mRepo","mPpf","mFd","mSfb","mNsc","mLiq","mInf","mEqLt"].forEach(id=>S[id]=num(id));
+
+  const expTotal=S.expenses.reduce((s,e)=>s+(+e[1]||0),0);
+  const loansC=S.loans.map(l=>{const c=loanComputed(l);return{name:l.name,bal:c.bal,rate:l.rate,emi:c.emi,lockRemaining:c.lockRem,pen:(l.penPct||0)/100};});
+  const emiTotal=loansC.reduce((s,l)=>s+(l.bal>0.005?l.emi:0),0);
+  const outflow=expTotal+emiTotal;
+  const alSum=S.alEq+S.alFx+S.alDb+S.alGl+S.alLq;
+  const eqShare=(S.alEq+S.alFx)/(alSum||1), dbShare=(S.alDb+S.alLq)/(alSum||1), glShare=S.alGl/(alSum||1);
+  const blended=(eqShare*S.rEq+dbShare*S.rDb+glShare*S.rGl)/100;
+  const cfg={income:S.income,expenses:expTotal,salGrowth:S.salGrowth/100,efNow:S.efNow,
+    starterTarget:outflow,efTarget:S.efMonths*outflow,efRate:S.rEf/100,minChunk:S.minChunk,
+    sip:S.habitSip?S.habitSipAmt:0,blended,horizonPostFree:60,loans:loansC};
+  const R=simulate(cfg); LAST={R,cfg,expTotal,emiTotal,outflow,blended,alSum};
+
+  $("expTotal").textContent=fmt(expTotal); $("emiTotal").textContent=fmt(emiTotal);
+
+  // KPIs
+  const surplus=S.income-outflow;
+  $("k_surplus").textContent=fmt(surplus);
+  $("k_surplus").className="val "+(surplus>0?"good":"bad");
+  $("k_surplus_s").textContent=surplus>0?`${(surplus/S.income*100).toFixed(0)}% of income deployable`:"⚠ expenses+EMIs exceed income";
+  const M=R.metrics;
+  $("k_free").textContent=M.debtFree!==null?mLabel(M.debtFree):"—";
+  $("k_free_s").textContent=M.debtFree!==null?`${M.baselineMonths-M.debtFree} months earlier than EMIs-only (${mLabel(M.baselineMonths)})`:"add surplus to compute";
+  $("k_saved").textContent=lakh(Math.max(0,M.interestSaved));
+  $("k_saved_s").textContent=`penalties counted: ${fmt(M.totalPen)}`;
+  const dti=emiTotal/(S.income||1);
+  let score=Math.max(0,Math.min(40,40-(dti-0.2)*133))+Math.max(0,Math.min(30,(S.efNow/(cfg.efTarget||1))*30))+Math.max(0,Math.min(30,(surplus/(S.income||1))/0.2*30));
+  score=Math.round(score);
+  const grade=score>=80?["Strong","good"]:score>=60?["Stable","good"]:score>=40?["Stretched","warn"]:["At risk","bad"];
+  $("k_score").innerHTML=`<span class="${grade[1]}">${score}<span style="font-size:13px;color:var(--dim)">/100 · ${grade[0]}</span></span>`;
+  $("k_score_s").textContent=`EMI load ${(dti*100).toFixed(0)}% of income · buffer ${(S.efNow/(cfg.efTarget||1)*100).toFixed(0)}% built`;
+
+  renderWaterfall(R,cfg,surplus);
+  renderMiles(R,cfg);
+  renderAlloc(R,cfg);
+  renderPulse(R,cfg,loansC);
+  renderLogs();
+  updateCharts(R,expTotal,loansC,surplus);
+  renderLoans();
+  store();
+}
+
+function renderWaterfall(R,cfg,surplus){
+  const f=R.first; if(!f)return;
+  const steps=[];
+  steps.push({n:"₹",t:"Pay all EMIs on time",d:"non-negotiable — protects your CIBIL score",amt:f.emiOut,on:true});
+  if(cfg.sip>0)steps.push({n:"1",t:"Habit SIP → Nifty 50 index fund",d:"small, automatic, keeps you investing through the debt phase",amt:f.sipNow,on:f.sipNow>0});
+  steps.push({n:"2",t:"Emergency buffer → sweep-in FD / liquid fund",d:`until ${lakh(cfg.starterTarget)} (1 month), then 50% of surplus until ${lakh(cfg.efTarget)} (${S.efMonths} months)`,amt:f.efAdd,on:f.efAdd>0});
+  const tgt=f.prepayTarget||"highest-rate loan";
+  if(f.parked)steps.push({n:"3",t:`Park prepay pool in liquid fund — ${tgt} lock-in still active`,d:"the moment lock-in opens, this pool slams into the principal",amt:f.poolAdd,on:f.poolAdd>0});
+  else steps.push({n:"3",t:`Prepay principal → ${tgt}`,d:`avalanche: highest rate dies first · applied in chunks ≥ ${fmt(cfg.minChunk)}`,amt:f.poolAdd,on:f.poolAdd>0});
+  steps.push({n:"4",t:"Full-scale investing (post debt-free)",d:"entire surplus flows to the Step-3 allocation below",amt:f.investAdd,on:f.investAdd>0});
+  $("waterfall").innerHTML=steps.map(s=>`<div class="wstep ${s.on?"":"off"}">
+    <div class="n">${s.n}</div><div><div class="t">${s.t}</div><div class="d">${s.d}</div></div>
+    <div class="amt ${s.on?"good":""}">${fmt(s.amt)}</div></div>`).join("");
+  $("waterNote").innerHTML=f.deficit
+    ?`<span class="bad">⚠ You're ₹${fmt(Math.abs(f.surplusTotal)).slice(1)} short of covering expenses + EMIs. Cut expense categories above or add income — the plan can't start negative.</span>`
+    :`Surplus this month: <b>${fmt(f.surplusTotal)}</b> → SIP ${fmt(f.sipNow)} + buffer ${fmt(f.efAdd)} + debt attack ${fmt(f.poolAdd)}${f.investAdd?` + invest ${fmt(f.investAdd)}`:""}. Set standing instructions on salary day — money that moves on day 1 never gets spent.`;
+}
+
+function renderMiles(R,cfg){
+  const M=R.metrics, out=[];
+  const add=(idx,what)=>out.push({idx,what});
+  if(M.starterDone!==null)add(M.starterDone,`Starter buffer ${lakh(cfg.starterTarget)} done — one bad month can't push you back to borrowing`);
+  S.loans.forEach(l=>{const c=loanComputed(l);
+    if(c.lockRem>0&&c.bal>0)add(c.lockRem,`${l.name.split(" ")[0]} lock-in opens — pooled cash hits the principal`);});
+  const dk=Object.entries(M.deaths).sort((a,b)=>a[1]-b[1]);
+  dk.forEach(([nm,mm],i)=>add(mm,i===dk.length-1?`🏁 ${nm} cleared — DEBT FREE. ${lakh((LAST&&LAST.emiTotal)||0)}/mo of EMIs becomes yours again`:`${nm} cleared — its EMI joins the attack on the next loan`));
+  if(M.efDone!==null)add(M.efDone,`Full ${S.efMonths}-month emergency fund in place (${lakh(cfg.efTarget)})`);
+  if(M.debtFree!==null){
+    const inv=R.series.inv;
+    [[100000,"₹1 lakh"],[500000,"₹5 lakh"],[1000000,"₹10 lakh"]].forEach(([v,lb])=>{
+      const idx=inv.findIndex(x=>x>=v);
+      if(idx>=0)add(idx,`Investment corpus crosses ${lb}`);});
+    add(M.debtFree+60,`Projected net worth: ${lakh(M.netEnd)} (5 yrs after debt-free)`);
+  }
+  out.sort((a,b)=>a.idx-b.idx);
+  $("miles").innerHTML=out.map((m,i)=>`<div class="mile"><div class="dot ${i>2?"f":""}"></div>
+    <div class="when">${mLabel(m.idx)}</div><div class="what">${m.what}</div></div>`).join("")||"<div class='note'>Add surplus to see milestones.</div>";
+}
+
+function renderAlloc(R,cfg){
+  const M=R.metrics;
+  const monthlyAtFree=M.debtFree!==null?(cfg.income*Math.pow(1+cfg.salGrowth,Math.floor(M.debtFree/12))-cfg.expenses):0;
+  const rows=[
+    ["Nifty 50 / Sensex index fund","UTI / HDFC / ICICI index direct-growth · SIP",S.alEq,"#34d399"],
+    ["Flexi-cap or mid-cap fund","adds growth kicker · direct-growth · SIP",S.alFx,"#a78bfa"],
+    ["Debt: PPF + short-duration fund",`PPF ${S.mPpf}% tax-free (15-yr) · debt funds for liquidity`,S.alDb,"#60a5fa"],
+    ["Gold ETF / SGB-secondary","inflation & INR hedge",S.alGl,"#fbbf24"],
+    ["FD / liquid fund","near-cash · small-finance FDs up to "+S.mSfb+"% (≤₹5L DICGC)",S.alLq,"#22d3ee"]];
+  const sum=rows.reduce((s,r)=>s+r[2],0)||1;
+  $("allocBar").innerHTML=rows.map(r=>`<div style="width:${r[2]/sum*100}%;background:${r[3]}">${r[2]>=8?r[2]+"%":""}</div>`).join("");
+  $("allocLegend").innerHTML=rows.map(r=>`<span><i style="background:${r[3]}"></i>${r[0]}</span>`).join("");
+  $("allocRows").innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td style="color:var(--mut)">${r[1]}</td>
+    <td class="r">${r[2]}%</td><td class="r">${monthlyAtFree>0?fmt(monthlyAtFree*r[2]/sum):"—"}</td></tr>`).join("");
+  $("allocNote").innerHTML=(sum!==100?`<span class="warn">⚠ Allocation sums to ${sum}% — adjust to 100%.</span> `:"")+
+    `Blended expected return: <b>${(LAST.blended*100).toFixed(1)}% p.a.</b> · At debt-free (${M.debtFree!==null?mLabel(M.debtFree):"—"}) your deployable surplus ≈ <b>${monthlyAtFree>0?fmt(monthlyAtFree):"—"}/mo</b>. Use direct-growth plans only; step SIPs up with every salary hike.`;
+  $("investFromTxt").textContent=M.debtFree!==null?mLabel(M.debtFree):"—";
+  const hot=S.loans.reduce((a,b)=>a.rate>b.rate?a:b);
+  $("kotakRateTxt").textContent=hot.rate+"%";
+}
+
+function renderPulse(R,cfg,loansC){
+  const tips=[]; const alive=loansC.filter(l=>l.bal>0.005);
+  const hot=alive.sort((a,b)=>b.rate-a.rate)[0];
+  const mo=NOW.getMonth();
+  if(hot){
+    tips.push(["act",`Prepaying ${hot.name} is a guaranteed ${hot.rate}% return`,`Best FD today pays ${S.mSfb}% and PPF ${S.mPpf}% — both taxable or locked. No legal investment in India guarantees ${hot.rate}%. Every spare rupee's first job is this loan.`]);
+    if(S.mEqLt<=hot.rate+1)tips.push(["warn2",`Equity's hoped-for ${S.mEqLt}% doesn't beat your ${hot.rate}% loan`,`After LTCG tax (12.5% above ₹1.25L/yr) and volatility, a guaranteed ${hot.rate}% from prepayment wins. Flip to investing only when your costliest debt is below ~9–10%.`]);
+  }
+  if(R.first&&R.first.parked)tips.push(["inf",`Lock-in active: park the attack pool at ${S.mLiq}%`,`Use a liquid fund or sweep-in FD (repo is ${S.mRepo}%, so short-term yields hover near ${S.mLiq}%). The pool fires at the principal the month lock-in opens.`]);
+  tips.push(["inf",`RBI repo at ${S.mRepo}% — next MPC: Aug 3–5, 2026`,`Your loans are FIXED-rate: RBI cuts won't shrink your EMIs (refinancing to a floating loan below ${(Math.min(...S.loans.map(l=>l.rate))-1.5).toFixed(1)}% could — compare processing fees first). If a cut comes, FD rates fall further: lock today's FD rate for the emergency fund, don't wait.`]);
+  if(mo>=9||mo<=2)tips.push(["act",`Tax season lever (old regime only)`,`ELSS SIP counts under 80C — but only if you're on the OLD tax regime. On the new regime, skip tax products; NPS employer contribution (80CCD-2) is the one break that still works.`]);
+  if(mo===8||mo===11||mo===2||mo===5)tips.push(["inf",`Small-savings rates reset at quarter end`,`PPF/NSC/SCSS rates are reviewed quarterly (currently PPF ${S.mPpf}%, NSC ${S.mNsc}%, unchanged 9 quarters). If a cut is announced, existing NSC purchases keep their old rate — PPF floats.`]);
+  const realFd=(S.mFd-S.mInf).toFixed(1);
+  tips.push(["warn2",`FDs barely beat inflation right now`,`Major-bank 1-yr FD ${S.mFd}% − CPI ${S.mInf}% ≈ ${realFd}% real, before tax. Fine for the emergency fund (safety, not growth) — wrong for wealth-building. That's what the equity+debt+gold mix is for.`]);
+  tips.push(["warn2",`Credit card: the 36–42% trap stays shut`,`Your bill is clear — keep autopay on FULL statement amount, never minimum due. One revolving month at 3.5%/mo would undo an entire month of this plan.`]);
+  $("pulseTips").innerHTML=tips.slice(0,7).map(t=>`<div class="tip ${t[0]}"><b>${t[1]}</b><span class="why">${t[2]}</span></div>`).join("");
+}
+
+// ---------- progress log ----------
+function addLog(){
+  const ym=$("logMonth").value; if(!ym)return;
+  const e={ym,prepaid:num("logPrepaid"),invested:num("logInvested")};
+  const i=S.logs.findIndex(x=>x.ym===ym); if(i>=0)S.logs[i]=e; else S.logs.push(e);
+  S.logs.sort((a,b)=>a.ym.localeCompare(b.ym));
+  $("logPrepaid").value="";$("logInvested").value="";
+  renderLogs();store();
+}
+function delLog(i){S.logs.splice(i,1);renderLogs();store();}
+function renderLogs(){
+  if(!LAST){$("logRows").innerHTML="";return;}
+  const planned=LAST.R.series.planned;
+  $("logRows").innerHTML=S.logs.map((e,i)=>{
+    const [y,mo]=e.ym.split("-").map(Number);
+    const idx=(y-NY)*12+(mo-1-NM);
+    const plan=idx>=0&&idx<planned.length?planned[idx]:null;
+    const act=e.prepaid+e.invested;
+    const ok=plan===null?"—":act>=plan*0.9?"<span class='good'>✓ yes</span>":act>=plan*0.5?"<span class='warn'>~ partial</span>":"<span class='bad'>✗ behind</span>";
+    return `<tr><td>${new Date(y,mo-1,1).toLocaleString("en-IN",{month:"short",year:"numeric"})}</td>
+      <td class="r">${fmt(e.prepaid)}</td><td class="r">${fmt(e.invested)}</td>
+      <td class="r" style="color:var(--mut)">${plan===null?"—":fmt(plan)}</td><td class="r">${ok}</td>
+      <td class="r"><button class="del" style="background:none;border:none;color:var(--dim);cursor:pointer" onclick="delLog(${i})">✕</button></td></tr>`;
+  }).join("");
+  const tp=S.logs.reduce((s,e)=>s+e.prepaid,0), ti=S.logs.reduce((s,e)=>s+e.invested,0);
+  $("logSummary").textContent=S.logs.length?`Lifetime: ${fmt(tp)} prepaid + ${fmt(ti)} invested across ${S.logs.length} logged month(s). Every ₹10,000 prepaid on a 14.25% loan saves ~₹119/month in interest — forever.`:"No months logged yet. Log your first month after salary day.";
+}
+
+// ---------- charts update ----------
+function updateCharts(R,expTotal,loansC,surplus){
+  if(!CH.debt)return;
+  const M=R.metrics;
+  const n=Math.min(R.series.debt.length,Math.max((M.debtFree==null?0:M.debtFree)+61,M.baselineMonths+1,24));
+  const labels=Array.from({length:n},(_,i)=>mLabel(i));
+  CH.debt.data.labels=labels;
+  CH.debt.data.datasets[0].data=R.series.debt.slice(0,n);
+  CH.debt.data.datasets[1].data=R.bSeries.slice(0,n);
+  CH.debt.update("none");
+  CH.net.data.labels=labels;
+  CH.net.data.datasets[0].data=R.series.net.slice(0,n);
+  CH.net.data.datasets[1].data=R.series.inv.slice(0,n);
+  CH.net.data.datasets[2].data=R.series.ef.slice(0,n);
+  CH.net.update("none");
+  const lbls=S.expenses.map(e=>e[0]).concat(loansC.filter(l=>l.bal>0.005).map(l=>l.name+" EMI"),[surplus>0?"Plan surplus (debt+savings)":""]).filter(Boolean);
+  const data=S.expenses.map(e=>+e[1]||0).concat(loansC.filter(l=>l.bal>0.005).map(l=>l.emi),surplus>0?[surplus]:[]);
+  CH.exp.data.labels=lbls; CH.exp.data.datasets[0].data=data; CH.exp.update("none");
+}
+
+/*UI-MAIN*/
+window.addEventListener("DOMContentLoaded",()=>{
+  $("income").value=S.income;
+  ["efNow","minChunk","habitSipAmt","alEq","alFx","alDb","alGl","alLq","rEq","rDb","rGl","rEf","mRepo","mPpf","mFd","mSfb","mNsc","mLiq","mInf","mEqLt"].forEach(id=>{$(id).value=S[id];});
+  $("habitSip").checked=S.habitSip; $("salGrowth").value=S.salGrowth;
+  $("salGrowthV").textContent=S.salGrowth+"%"; $("efMonths").value=S.efMonths; $("efMonthsV").textContent=S.efMonths;
+  $("logMonth").value=`${NY}-${String(NM+1).padStart(2,"0")}`;
+  $("nowMonth").textContent=new Date().toLocaleString("en-IN",{month:"long",year:"numeric"});
+  renderExpenses();renderLoans();mkCharts();
+  document.querySelectorAll("input,select").forEach(el=>{if(!el.id||el.id.startsWith("log"))return;
+    el.addEventListener("change",()=>{if(el.id in S)S[el.id]=el.type==="checkbox"?el.checked:(parseFloat(el.value)||el.value);recalc();});});
+  recalc();
+});
+</script>
+</body>
+</html>
